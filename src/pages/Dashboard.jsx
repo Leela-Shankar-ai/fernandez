@@ -6,7 +6,7 @@ import PostCard from '../components/PostCard'
 import ReviewCard from '../components/ReviewCard'
 import RatingSummary from '../components/RatingSummary'
 import CommentPanel from '../components/CommentPanel'
-import { fetchPosts, fetchComments, fetchGmbReviews } from '../data/api'
+import { fetchPosts, fetchAllComments, fetchComments, fetchGmbReviews } from '../data/api'
 
 export default function Dashboard() {
   const [platform, setPlatform] = useState('all')
@@ -25,7 +25,11 @@ export default function Dashboard() {
   const loadPosts = useCallback((p) => {
     setLoadingPosts(true)
     fetchPosts(p)
-      .then((data) => { setPosts(data); setLoadingPosts(false) })
+      .then((data) => {
+        const sorted = [...data].sort((a, b) => new Date(b.published_at) - new Date(a.published_at))
+        setPosts(sorted)
+        setLoadingPosts(false)
+      })
       .catch(() => setLoadingPosts(false))
   }, [])
 
@@ -47,41 +51,32 @@ export default function Dashboard() {
       })
       .catch(() => setLoadingReviews(false))
 
-    loadInitialComments()
+    loadAllComments()
   }, [])
 
-  async function loadInitialComments() {
+  const [allComments, setAllComments] = useState([])
+
+  async function loadAllComments() {
     setLoadingComments(true)
     try {
-      const allPosts = await fetchPosts('all')
-      const batch = allPosts.slice(0, 10)
-      const results = await Promise.allSettled(
-        batch.map((p) => fetchComments(p.id))
-      )
-      const all = results
-        .filter((r) => r.status === 'fulfilled')
-        .flatMap((r) => r.value)
-        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-      setComments(all)
+      const data = await fetchAllComments()
+      const sorted = data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      setAllComments(sorted)
+      setComments(sorted)
     } catch { /* empty */ }
     setLoadingComments(false)
   }
 
   useEffect(() => {
-    if (!selectedPostId) return
-    setLoadingComments(true)
-    fetchComments(selectedPostId)
-      .then((data) => { setComments(data); setLoadingComments(false) })
-      .catch(() => { setComments([]); setLoadingComments(false) })
-  }, [selectedPostId])
+    if (!selectedPostId) {
+      setComments(allComments)
+    } else {
+      setComments(allComments.filter((c) => c.post_id === selectedPostId))
+    }
+  }, [selectedPostId, allComments])
 
   const handlePostClick = (postId) => {
-    if (selectedPostId === postId) {
-      setSelectedPostId(null)
-      loadInitialComments()
-    } else {
-      setSelectedPostId(postId)
-    }
+    setSelectedPostId(selectedPostId === postId ? null : postId)
   }
 
   const handleCommentClick = (postId) => {
@@ -95,7 +90,6 @@ export default function Dashboard() {
   const handlePlatformChange = (key) => {
     setPlatform(key)
     setSelectedPostId(null)
-    if (key !== 'gmb') loadInitialComments()
   }
 
   const isGmb = platform === 'gmb'
@@ -177,6 +171,7 @@ export default function Dashboard() {
               loading={loadingComments}
               selectedPostId={selectedPostId}
               onCommentClick={handleCommentClick}
+              onReset={() => setSelectedPostId(null)}
             />
           )}
         </div>

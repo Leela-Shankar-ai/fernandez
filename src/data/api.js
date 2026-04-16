@@ -8,6 +8,12 @@ export async function fetchPosts(platform = 'all') {
   return res.json()
 }
 
+export async function fetchAllComments() {
+  const res = await fetch(`${BASE}/getallcomments`)
+  if (!res.ok) throw new Error('Failed to fetch comments')
+  return res.json()
+}
+
 export async function fetchComments(postId) {
   const res = await fetch(
     `${BASE}/6923c2c1-0819-413a-897d-b03e396e8fac/getcomments/${postId}`

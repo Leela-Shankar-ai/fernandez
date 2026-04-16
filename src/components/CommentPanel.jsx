@@ -1,12 +1,12 @@
 import { motion, AnimatePresence } from 'framer-motion'
-import { FiUser, FiMessageCircle, FiInbox, FiArrowLeft } from 'react-icons/fi'
+import { FiUser, FiMessageCircle, FiInbox, FiArrowLeft, FiRefreshCw } from 'react-icons/fi'
 
 function formatDate(d) {
   return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
-export default function CommentPanel({ comments, loading, selectedPostId, onCommentClick }) {
-  const title = selectedPostId ? `Comments for Post #${selectedPostId}` : 'Recent Comments'
+export default function CommentPanel({ comments, loading, selectedPostId, onCommentClick, onReset }) {
+  const title = selectedPostId ? `Comments for Post #${selectedPostId}` : 'All Comments'
 
   return (
     <div className="flex flex-col h-full">
@@ -19,6 +19,22 @@ export default function CommentPanel({ comments, loading, selectedPostId, onComm
             {comments.length}
           </span>
         )}
+        <div className="ml-auto">
+          {selectedPostId && (
+            <motion.button
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              whileHover={{ rotate: 90 }}
+              whileTap={{ scale: 0.9 }}
+              onClick={onReset}
+              title="Show all comments"
+              className="p-1.5 rounded-lg cursor-pointer text-stone-400 hover:text-primary hover:bg-primary/5 dark:hover:bg-primary/10 transition-colors"
+            >
+              <FiRefreshCw className="w-4 h-4" />
+            </motion.button>
+          )}
+        </div>
       </div>
 
       {/* Hint */}
