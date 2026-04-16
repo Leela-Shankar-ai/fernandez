@@ -67,13 +67,18 @@ export default function Dashboard() {
     setLoadingComments(false)
   }
 
+  // Build a set of visible post IDs for the current platform
+  const visiblePostIds = useMemo(() => new Set(posts.map((p) => p.id)), [posts])
+
   useEffect(() => {
-    if (!selectedPostId) {
+    if (selectedPostId) {
+      setComments(allComments.filter((c) => c.post_id === selectedPostId))
+    } else if (platform === 'all') {
       setComments(allComments)
     } else {
-      setComments(allComments.filter((c) => c.post_id === selectedPostId))
+      setComments(allComments.filter((c) => visiblePostIds.has(c.post_id)))
     }
-  }, [selectedPostId, allComments])
+  }, [selectedPostId, allComments, platform, visiblePostIds])
 
   const handlePostClick = (postId) => {
     setSelectedPostId(selectedPostId === postId ? null : postId)
